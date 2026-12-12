@@ -2,12 +2,13 @@
 
 A Chrome extension that estimates how close you are to your screen using
 on-device webcam face detection, and nudges you with a native notification
-when you're too close for too long. No video frame ever leaves your device.
+when you've been too close for too long. No video frame ever leaves your device.
 
 ## Status
 🚧 The core loop works end to end: calibrate, detect sustained closeness,
-send a notification, and clear it when you move back. Analytics and the
-remaining popup settings are still to come.
+send a notification, and clear it when you move back. Usage analytics are in
+place. The remaining popup settings and the Chrome Web Store launch are still
+to come.
 
 ## Architecture
 
@@ -43,33 +44,72 @@ running — it's no longer a fully invisible background process the way the
 offscreen approach would have been if it had worked.
 
 ```
-popup.js  --(chrome.windows.create)-->  opens monitor.html
-                    |
-                    v
-monitor.js  --(camera stream + face detection loop, step 2)-->
-                    |  chrome.runtime.sendMessage: "TOO_CLOSE_DETECTED"
-                    v
-background.js  --(chrome.notifications.create)-->  native OS notification
+popup.js    --(chrome.windows.create)-->  opens monitor.html
+popup.js    --(SETTING_CHANGED)-------->  background.js
+
+monitor.js  --(camera + face detection, about one check per second)-->
+               |  messages: TOO_CLOSE_DETECTED, BACK_AT_SAFE_DISTANCE,
+               |            MONITORING_ACTIVE
+               v
+background.js --(chrome.notifications)-->  native OS notification
+              --(analytics.js, HTTPS)---->  PostHog
 ```
 
-**Alternative also considered, earlier:** inject a banner directly into every open tab via
-a content script. Rejected because (a) it requires broad host permissions,
-which slows Chrome Web Store review and looks scarier in the install
-prompt, and (b) arbitrary sites' CSPs can interfere with injected UI.
-Native notifications are also less intrusive by default, which fits the
-"gentle nudge" product goal better than a banner across whatever the user
-is looking at.
+**Alternative also considered, earlier:** inject a banner directly into
+every open tab via a content script. Rejected because (a) it requires
+broad host permissions, which slows Chrome Web Store review and looks
+scarier in the install prompt, and (b) arbitrary sites' CSPs can interfere
+with injected UI. Native notifications are also less intrusive by default,
+which fits the "gentle nudge" product goal better than a banner across
+whatever the user is looking at.
+
+## Analytics
+
+Usage is measured with [PostHog](https://posthog.com). Events are sent from
+`background.js` through `analytics.js` as a plain HTTPS request; no analytics
+SDK is bundled. The `POSTHOG_KEY` in `analytics.js` is a public, write-only
+project key. If you fork this project, replace it with your own so events go
+to your PostHog project (with the placeholder value, nothing is sent).
+
+| Event | Fires when | Properties |
+|---|---|---|
+| `extension_installed` | First install | none |
+| `daily_heartbeat` | At most once per day, while monitoring is running | none |
+| `reminder_shown` | Chrome accepts a reminder notification | `distance_ratio`, `persistent` |
+| `reminder_resolved` | A reminder is cleared | `reason` (`moved_back`, `left_frame`, or `recalibrated`), `seconds_shown` |
+| `settings_changed` | A popup setting is toggled | `setting`, `value` |
+
+Every event also carries `extension_version` and `install_type` (`development`
+for a copy loaded unpacked, `normal` for a Chrome Web Store install).
+
+**How the two key metrics are defined**
+- **7-day retention:** of installs (`extension_installed`), the share that
+  fire `daily_heartbeat` on day 7. A heartbeat means monitoring actually ran
+  that day, not merely that the extension is installed.
+- **Reminder response rate:** `reminder_resolved` events with reason
+  `moved_back` and `seconds_shown` of 30 or less, divided by `reminder_shown`.
+  This is a ratio of event counts, not a match of each reminder to its own
+  outcome, so it is an approximation. `left_frame` and `recalibrated` are
+  excluded because they aren't responses to the nudge.
+
+**Testers vs. store installs:** `install_type` is recorded as a plain fact on
+every event, and nothing is filtered out, so beta testers who load the
+extension unpacked are counted as users. The property can be used in PostHog
+later, as a filter or breakdown, to look at Chrome Web Store installs
+separately.
 
 ## Privacy
-Camera frames are processed entirely on-device and are never transmitted,
-stored, or sent to any server. Only lightweight usage events (see the
-analytics plan, step 3) are logged for product analytics — never video or
-images.
+Camera frames are processed entirely on-device and are never transmitted or
+stored. Analytics events contain only a random install ID (not linked to a
+name, email, or any other personal information), the event name and the
+properties listed above, the extension version, and a timestamp. As with any
+web request, PostHog also receives the IP address the request came from.
 
 ## Local development
 1. `chrome://extensions` → enable "Developer mode" → "Load unpacked" → select this folder.
 2. Click the extension icon, then click the button to open the monitoring window.
 3. In that window, click "Grant camera access" the first time; it's remembered after that.
+4. Click "Calibrate" while sitting at a comfortable distance.
 
 ## Troubleshooting
 
@@ -93,10 +133,11 @@ you see nothing at all, the persistent entry is the likely culprit.
 - [x] Step 2c: calibration (save a personal baseline distance)
 - [x] Step 2d: sustained-closeness detection (avoid false alarms from one flickery frame)
 - [x] Step 2e: native reminder notification, cleared when the user moves back
-- [ ] Step 3: PostHog analytics wiring
-  - [x] PostHog pipeline + `extension_installed`
+- [x] Step 3: PostHog analytics
+  - [x] Pipeline + `extension_installed`
   - [x] `reminder_shown`, `reminder_resolved`, `settings_changed`, `daily_heartbeat`
-  - [ ] Verify retention and reminder-response reporting in PostHog
+  - [x] Install type (`development` / `normal`) recorded on every event
+  - [x] Retention and reminder-response insights built in PostHog
 - [ ] Step 4: popup settings wired up
   - [x] Opt-in persistent reminders setting
   - [ ] "Reminders on" toggle pauses and resumes monitoring
