@@ -37,6 +37,22 @@ function getAnonymousId() {
   return anonymousIdPromise;
 }
 
+// How was this copy installed? "development" means loaded unpacked from a
+// folder (you, or friends testing before launch); "normal" means installed
+// from the Chrome Web Store. We record it as a plain fact on every event so
+// the groups can be compared later if we want to. Nothing is filtered out.
+// (`getSelf` needs no extra permission.)
+let installTypePromise = null;
+function getInstallType() {
+  if (!installTypePromise) {
+    installTypePromise = chrome.management
+      .getSelf()
+      .then((info) => info.installType)
+      .catch(() => "unknown");
+  }
+  return installTypePromise;
+}
+
 // Sends one event to PostHog. Never throws: analytics should never be able to
 // break the extension, so failures are only logged.
 async function track(eventName, properties = {}) {
@@ -47,6 +63,7 @@ async function track(eventName, properties = {}) {
 
   try {
     const distinctId = await getAnonymousId();
+        const installType = await getInstallType();
     const response = await fetch(`${POSTHOG_HOST}/i/v0/e/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -57,6 +74,7 @@ async function track(eventName, properties = {}) {
         properties: {
           ...properties,
           extension_version: chrome.runtime.getManifest().version,
+          install_type: installType,
         },
         timestamp: new Date().toISOString(),
       }),
