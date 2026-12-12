@@ -45,10 +45,15 @@ function getAnonymousId() {
 let installTypePromise = null;
 function getInstallType() {
   if (!installTypePromise) {
-    installTypePromise = chrome.management
-      .getSelf()
-      .then((info) => info.installType)
-      .catch(() => "unknown");
+    installTypePromise = (async () => {
+      try {
+        const info = await chrome.management.getSelf();
+        return info.installType;
+      } catch (err) {
+        // Covers Chrome refusing the call AND chrome.management not existing.
+        return "unknown";
+      }
+    })();
   }
   return installTypePromise;
 }
