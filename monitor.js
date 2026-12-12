@@ -52,14 +52,33 @@ let reminderStartedAt = null;
 let isChecking = false;
 let isCalibrating = false;
 
+// Pause/resume state. `monitoringEnabled` mirrors the popup's "Reminders on"
+// toggle. The others let us switch the camera and the once-a-second check on
+// and off cleanly.
+let monitoringEnabled = true;
+let modelReady = false;
+let cameraStream = null;
+let checkTimer = null;
+let heartbeatTimer = null;
+
 async function loadModel() {
   await faceapi.nets.tinyFaceDetector.loadFromUri("lib/models");
 }
 
 async function startCamera() {
-  const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-  video.srcObject = stream;
+  if (cameraStream) return; // already running; don't open a second stream
+  cameraStream = await navigator.mediaDevices.getUserMedia({ video: true });
+  video.srcObject = cameraStream;
   await video.play();
+}
+
+// Fully releases the camera, which also turns off the camera's indicator light.
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+  }
+  video.srcObject = null;
 }
 
 // A tiny helper that "pauses" an async function for some milliseconds:
@@ -131,6 +150,11 @@ async function checkDistance() {
       video,
       new faceapi.TinyFaceDetectorOptions()
     );
+
+    // The user may have paused monitoring while this check was running.
+    // If so, throw the result away rather than acting on it.
+    if (!monitoringEnabled) return;
+
     if (detection) {
       const width = detection.box.width;
       if (baselineWidth) {
@@ -186,6 +210,9 @@ async function calibrate() {
   try {
     const samples = [];
     for (let i = 0; i < CALIBRATION_SAMPLES; i++) {
+      // Stop if the user paused monitoring partway through.
+      if (!monitoringEnabled) return;
+
       const detection = await faceapi.detectSingleFace(
         video,
         new faceapi.TinyFaceDetectorOptions()
@@ -221,9 +248,86 @@ async function calibrate() {
     statusText.textContent = "Calibration failed. Please try again.";
   } finally {
     // Runs no matter how we leave the try block, including the early
-    // `return` above, so the button and the flag can never get stuck.
+    // `return`s above, so the flag can never get stuck. The button only comes
+    // back if monitoring is still on.
     isCalibrating = false;
-    calibrateBtn.disabled = false;
+    calibrateBtn.disabled = !monitoringEnabled;
+  }
+}
+
+// Starts the once-a-second distance check (only one timer at a time).
+function beginChecking() {
+  if (checkTimer === null) {
+    checkTimer = setInterval(checkDistance, 1000);
+  }
+}
+
+function endChecking() {
+  if (checkTimer !== null) {
+    clearInterval(checkTimer);
+    checkTimer = null;
+  }
+}
+
+// Tells background.js we're running, but only while monitoring is on.
+// background.js records at most one daily_heartbeat per day.
+function sendHeartbeat() {
+  if (monitoringEnabled) {
+    sendToBackground("MONITORING_ACTIVE");
+  }
+}
+
+function showPaused() {
+  statusDot.classList.remove("active");
+  calibrateBtn.disabled = true;
+  statusText.textContent = "Paused. Turn Reminders on in the popup to resume.";
+}
+
+function showCameraNeeded() {
+  statusText.textContent = "Camera access needed to start monitoring.";
+  grantBtn.style.display = "block";
+  chrome.storage.local.set({ cameraGranted: false });
+}
+
+// Turns the camera and the distance checks on.
+async function activate() {
+  statusText.textContent = "Starting camera…";
+  await startCamera();
+
+  statusDot.classList.add("active");
+  grantBtn.style.display = "none";
+  calibrateBtn.disabled = false;
+  await chrome.storage.local.set({ cameraGranted: true });
+
+  beginChecking();
+  sendHeartbeat();
+}
+
+// The popup's "Reminders on" toggle was switched off.
+function pauseMonitoring() {
+  monitoringEnabled = false;
+  endChecking();
+  stopCamera();
+
+  // If a reminder was showing, remove it: nothing is being monitored now.
+  const secondsShown = resetClosenessTracking();
+  if (secondsShown !== null) {
+    sendToBackground("BACK_AT_SAFE_DISTANCE", { reason: "paused", secondsShown });
+  }
+
+  showPaused();
+}
+
+// The popup's "Reminders on" toggle was switched back on.
+async function resumeMonitoring() {
+  monitoringEnabled = true;
+  if (cameraStream && checkTimer !== null) return; // already running
+
+  try {
+    await activate();
+  } catch (err) {
+    console.error("[monitor] couldn't resume:", err);
+    showCameraNeeded();
   }
 }
 
@@ -231,35 +335,46 @@ async function startMonitoring() {
   try {
     statusText.textContent = "Loading face detection model…";
     await loadModel();
+    modelReady = true;
 
-    statusText.textContent = "Starting camera…";
-    await startCamera();
-
-    statusDot.classList.add("active");
-    grantBtn.style.display = "none";
-    await chrome.storage.local.set({ cameraGranted: true });
-
-    // Restore a previously saved baseline, if there is one.
-    const stored = await chrome.storage.local.get("baselineWidth");
+    // Restore the saved baseline and the on/off setting.
+    const stored = await chrome.storage.local.get(["baselineWidth", "enabled"]);
     baselineWidth = stored.baselineWidth || null;
     updateBaselineText();
     calibrateBtn.style.display = "block";
 
-    setInterval(checkDistance, 1000);
+    // Only an explicit `false` means off (a brand-new install has no value).
+    monitoringEnabled = stored.enabled !== false;
+    if (monitoringEnabled) {
+      await activate();
+    } else {
+      showPaused();
+    }
 
-    // Tell background.js we're up and running now, and keep telling it
-    // periodically (it only records one heartbeat per day).
-    sendToBackground("MONITORING_ACTIVE");
-    setInterval(() => sendToBackground("MONITORING_ACTIVE"), HEARTBEAT_INTERVAL_MS);
+    // Keep telling background.js we're running (paused windows stay quiet).
+    if (heartbeatTimer === null) {
+      heartbeatTimer = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
+    }
   } catch (err) {
     console.error("[monitor] setup failed:", err);
     // Camera access isn't available yet (or was revoked) — show the button
     // so the user can (re-)grant it with a real click.
-    statusText.textContent = "Camera access needed to start monitoring.";
-    grantBtn.style.display = "block";
-    await chrome.storage.local.set({ cameraGranted: false });
+    showCameraNeeded();
   }
 }
+
+// The popup saves its toggle to chrome.storage; every part of the extension,
+// including this window, hears about changes there. So the popup never needs
+// to message this window directly.
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== "local" || !changes.enabled || !modelReady) return;
+
+  if (changes.enabled.newValue === false) {
+    pauseMonitoring();
+  } else {
+    resumeMonitoring();
+  }
+});
 
 grantBtn.addEventListener("click", startMonitoring);
 calibrateBtn.addEventListener("click", calibrate);

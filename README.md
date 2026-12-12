@@ -76,7 +76,7 @@ to your PostHog project (with the placeholder value, nothing is sent).
 | `extension_installed` | First install | none |
 | `daily_heartbeat` | At most once per day, while monitoring is running | none |
 | `reminder_shown` | Chrome accepts a reminder notification | `distance_ratio`, `persistent` |
-| `reminder_resolved` | A reminder is cleared | `reason` (`moved_back`, `left_frame`, or `recalibrated`), `seconds_shown` |
+| `reminder_resolved` | A reminder is cleared | `reason` (`moved_back`, `left_frame`, `recalibrated`, or `paused`), `seconds_shown` |
 | `settings_changed` | A popup setting is toggled | `setting`, `value` |
 
 Every event also carries `extension_version` and `install_type` (`development`
@@ -140,7 +140,7 @@ you see nothing at all, the persistent entry is the likely culprit.
   - [x] Retention and reminder-response insights built in PostHog
 - [ ] Step 4: popup settings wired up
   - [x] Opt-in persistent reminders setting
-  - [ ] "Reminders on" toggle pauses and resumes monitoring
+  - [x] "Reminders on" toggle pauses and resumes monitoring (camera fully off while paused)
   - [ ] Sensitivity setting
   - [ ] Daily reminder count
 - [ ] Step 5: Chrome Web Store listing + launch

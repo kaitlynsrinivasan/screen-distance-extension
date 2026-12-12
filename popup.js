@@ -30,7 +30,8 @@ grantBtn.addEventListener("click", () => {
 enabledToggle.addEventListener("change", async () => {
   await chrome.storage.local.set({ enabled: enabledToggle.checked });
   reportSettingChange("reminders_enabled", enabledToggle.checked);
-  // TODO (step 4): tell monitor.js to pause/resume detection.
+  // The monitoring window hears about this change through chrome.storage
+  // and pauses or resumes itself.
 });
 
 persistentToggle.addEventListener("change", async () => {

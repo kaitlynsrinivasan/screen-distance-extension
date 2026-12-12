@@ -28,7 +28,7 @@ header {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--line);
+  background: #b9b5ab;
   display: inline-block;
 }
 .dot.active { background: var(--good); }
@@ -58,7 +58,14 @@ button.primary {
   cursor: pointer;
   margin-bottom: 14px;
 }
-button.primary:hover { opacity: 0.9; }
+button.primary:hover:not(:disabled) { opacity: 0.9; }
+
+/* A disabled button should look disabled. Without this rule, our custom
+   colors make it look identical to an enabled one. */
+button.primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 
 .row {
   display: flex;
