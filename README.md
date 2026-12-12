@@ -142,6 +142,7 @@ you see nothing at all, the persistent entry is the likely culprit.
   - [x] Opt-in persistent reminders setting
   - [x] "Reminders on" toggle pauses and resumes monitoring (camera fully off while paused)
   - [ ] Sensitivity setting
-  - [ ] Daily reminder count
+  - [x] Daily reminder count
+  - [x] One monitoring window at a time (the popup button focuses the existing one)
 - [ ] Step 5: Chrome Web Store listing + launch
 - [ ] Step 6: A/B test on reminder style, analyze, ship winner

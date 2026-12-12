@@ -11,6 +11,22 @@ importScripts("analytics.js");
 // stacking up, and lets us remove that specific notification later.
 const REMINDER_NOTIFICATION_ID = "too-close-reminder";
 
+// Today's date as YYYY-MM-DD in the user's local time zone. ("en-CA" is just
+// a locale that happens to write dates in that order.)
+function todayString() {
+  return new Date().toLocaleDateString("en-CA");
+}
+
+// Adds one to today's reminder count, which the popup displays. The date is
+// saved together with the count, so when the day changes the old count is
+// simply ignored and counting starts again from 1.
+async function incrementTodayReminderCount() {
+  const today = todayString();
+  const { reminderCount } = await chrome.storage.local.get("reminderCount");
+  const count = reminderCount && reminderCount.date === today ? reminderCount.count + 1 : 1;
+  await chrome.storage.local.set({ reminderCount: { date: today, count } });
+}
+
 // Shows the reminder notification. It reads the user's "persistent
 // reminders" setting each time, so a change in the popup takes effect on
 // the very next reminder. `ratio` is how close the user was (1.0 = baseline).
@@ -38,6 +54,7 @@ async function showReminder(ratio) {
         console.error("[background] notification failed:", chrome.runtime.lastError.message);
         return;
       }
+      incrementTodayReminderCount();
       track("reminder_shown", { distance_ratio: ratio, persistent });
     }
   );
@@ -47,8 +64,7 @@ async function showReminder(ratio) {
 // monitor window says it's still running; extra calls on the same day do
 // nothing. This is what lets PostHog tell which days an install was active.
 async function trackDailyHeartbeat() {
-  // "en-CA" formats dates as YYYY-MM-DD, in the user's local time zone.
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = todayString();
   const { lastHeartbeatDate } = await chrome.storage.local.get("lastHeartbeatDate");
   if (lastHeartbeatDate === today) return;
 
