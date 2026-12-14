@@ -138,11 +138,13 @@ you see nothing at all, the persistent entry is the likely culprit.
   - [x] `reminder_shown`, `reminder_resolved`, `settings_changed`, `daily_heartbeat`
   - [x] Install type (`development` / `normal`) recorded on every event
   - [x] Retention and reminder-response insights built in PostHog
-- [ ] Step 4: popup settings wired up
+- [x] Step 4: popup settings wired up
   - [x] Opt-in persistent reminders setting
   - [x] "Reminders on" toggle pauses and resumes monitoring (camera fully off while paused)
-  - [ ] Sensitivity setting
   - [x] Daily reminder count
   - [x] One monitoring window at a time (the popup button focuses the existing one)
+  - Cut from the MVP: sensitivity setting. The thresholds are constants at the top of
+    `monitor.js` (`TOO_CLOSE_RATIO`, `SUSTAINED_CHECKS_REQUIRED`) and can be exposed
+    as a setting later if beta feedback asks for it.
 - [ ] Step 5: Chrome Web Store listing + launch
 - [ ] Step 6: A/B test on reminder style, analyze, ship winner
