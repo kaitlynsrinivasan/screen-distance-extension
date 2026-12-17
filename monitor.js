@@ -17,6 +17,7 @@ const calibrateBtn = document.getElementById("calibrateBtn");
 const statusDot = document.getElementById("statusDot");
 const statusText = document.getElementById("statusText");
 const baselineText = document.getElementById("baselineText");
+const permissionHint = document.getElementById("permissionHint");
 
 // Calibration settings: take a handful of readings, half a second apart,
 // and average them so one glitchy frame can't skew the baseline.
@@ -286,6 +287,7 @@ function showPaused() {
 function showCameraNeeded() {
   statusText.textContent = "Camera access needed to start monitoring.";
   grantBtn.style.display = "block";
+  permissionHint.style.display = "block";
   chrome.storage.local.set({ cameraGranted: false });
 }
 
@@ -296,6 +298,7 @@ async function activate() {
 
   statusDot.classList.add("active");
   grantBtn.style.display = "none";
+  permissionHint.style.display = "none";
   calibrateBtn.disabled = false;
   await chrome.storage.local.set({ cameraGranted: true });
 

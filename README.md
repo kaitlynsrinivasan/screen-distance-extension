@@ -78,6 +78,7 @@ to your PostHog project (with the placeholder value, nothing is sent).
 | `reminder_shown` | Chrome accepts a reminder notification | `distance_ratio`, `persistent` |
 | `reminder_resolved` | A reminder is cleared | `reason` (`moved_back`, `left_frame`, `recalibrated`, or `paused`), `seconds_shown` |
 | `settings_changed` | A popup setting is toggled | `setting`, `value` |
+| `monitor_auto_started` | Chrome starts and auto-start opens the monitoring window | none |
 
 Every event also carries `extension_version` and `install_type` (`development`
 for a copy loaded unpacked, `normal` for a Chrome Web Store install).
@@ -111,6 +112,22 @@ web request, PostHog also receives the IP address the request came from.
 3. In that window, click "Grant camera access" the first time; it's remembered after that.
 4. Click "Calibrate" while sitting at a comfortable distance.
 
+## Known limitations
+- **Monitoring only runs while the monitoring window is open.** With "Start when
+  Chrome starts" turned on, the window opens automatically at each launch. It is
+  left visible on purpose, as a reminder that the camera is in use; minimize it to
+  keep monitoring, since closing it stops monitoring.
+- **The camera, and its indicator light, are on whenever monitoring is on.**
+  Turn off "Reminders on" in the popup to release the camera.
+- **Minimized windows can be slightly slower.** Chrome slows timers in hidden
+  windows. In testing, a reminder took about 12 seconds in a minimized window
+  versus about 5 in a visible one. What matters is that sustained closeness
+  reliably triggers a reminder, so this was left as is.
+- **Camera permission must be saved as persistent.** If you choose "Allow this
+  time" in Chrome's camera prompt, the permission expires when Chrome closes, and
+  Chrome will ask again at the next launch. Choose "Allow while visiting the site"
+  to be asked only once.
+
 ## Troubleshooting
 
 **I'm not seeing reminder notifications.** Notifications have to be allowed
@@ -125,6 +142,10 @@ extra step: System Settings → Notifications may list Google Chrome twice
 (one entry for temporary notifications, one for persistent ones). Make sure
 "Allow notifications" is on for both. If persistent reminders are on and
 you see nothing at all, the persistent entry is the likely culprit.
+
+**Chrome asks for camera permission every time it starts.** You probably chose
+"Allow this time". In Chrome's camera prompt, choose "Allow while visiting the
+site" instead, and Chrome will remember it.
 
 ## Roadmap
 - [x] Step 1: project scaffolding, manifest, popup UI
@@ -146,5 +167,8 @@ you see nothing at all, the persistent entry is the likely culprit.
   - Cut from the MVP: sensitivity setting. The thresholds are constants at the top of
     `monitor.js` (`TOO_CLOSE_RATIO`, `SUSTAINED_CHECKS_REQUIRED`) and can be exposed
     as a setting later if beta feedback asks for it.
+- [ ] Step 4b: keep monitoring running across Chrome restarts
+  - [x] Opt-in "Start when Chrome starts" setting (opens the monitor window minimized)
+  - [ ] One-time prompt after first calibration offering to turn it on
 - [ ] Step 5: Chrome Web Store listing + launch
 - [ ] Step 6: A/B test on reminder style, analyze, ship winner

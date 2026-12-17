@@ -11,6 +11,11 @@ importScripts("analytics.js");
 // stacking up, and lets us remove that specific notification later.
 const REMINDER_NOTIFICATION_ID = "too-close-reminder";
 
+const MONITOR_URL = chrome.runtime.getURL("monitor.html");
+// The size of the monitoring window. (popup.js uses the same numbers.)
+const MONITOR_WIDTH = 340;
+const MONITOR_HEIGHT = 280;
+
 // Today's date as YYYY-MM-DD in the user's local time zone. ("en-CA" is just
 // a locale that happens to write dates in that order.)
 function todayString() {
@@ -77,6 +82,42 @@ async function trackDailyHeartbeat() {
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === "install") {
     track("extension_installed");
+  }
+});
+
+// Fires when Chrome itself starts up. Monitoring only runs while the monitor
+// window is open, so without this, monitoring stops every time Chrome
+// restarts. If the user opted in, open the window again.
+//
+// The window is deliberately left visible: it's a plain reminder that the
+// camera is in use, it keeps Chrome's camera permission prompt (if one is
+// needed) where the user can see it, and the user can minimize it.
+chrome.runtime.onStartup.addListener(async () => {
+  const { autoStartMonitoring, enabled } = await chrome.storage.local.get([
+    "autoStartMonitoring",
+    "enabled",
+  ]);
+
+  // Start by ourselves only if the user opted in and hasn't switched
+  // reminders off.
+  if (autoStartMonitoring !== true || enabled === false) return;
+
+  try {
+    // Don't open a second window if one somehow already exists.
+    const contexts = await chrome.runtime.getContexts({ documentUrls: [MONITOR_URL] });
+    if (contexts.some((context) => context.windowId >= 0)) return;
+
+    // `focused: false` keeps the user's typing focus where it was.
+    await chrome.windows.create({
+      url: MONITOR_URL,
+      type: "popup",
+      width: MONITOR_WIDTH,
+      height: MONITOR_HEIGHT,
+      focused: false,
+    });
+    track("monitor_auto_started");
+  } catch (err) {
+    console.error("[background] couldn't auto-start monitoring:", err);
   }
 });
 

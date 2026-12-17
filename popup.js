@@ -9,9 +9,14 @@ const grantBtn = document.getElementById("grantBtn");
 const statusDot = document.getElementById("statusDot");
 const enabledToggle = document.getElementById("enabledToggle");
 const persistentToggle = document.getElementById("persistentToggle");
+const autoStartToggle = document.getElementById("autoStartToggle");
 const todayCount = document.getElementById("todayCount");
 
 const MONITOR_URL = chrome.runtime.getURL("monitor.html");
+// The size of the monitoring window (background.js opens it minimized at
+// startup, without a size, so we apply this when bringing it back).
+const MONITOR_WIDTH = 340;
+const MONITOR_HEIGHT = 280;
 
 // Today's date as YYYY-MM-DD in the user's local time zone. (background.js
 // has the same helper; it saves the date alongside each day's reminder count.)
@@ -30,8 +35,8 @@ function createMonitorWindow() {
   chrome.windows.create({
     url: MONITOR_URL,
     type: "popup",
-    width: 340,
-    height: 280,
+    width: MONITOR_WIDTH,
+    height: MONITOR_HEIGHT,
   });
 }
 
@@ -44,8 +49,14 @@ async function openOrFocusMonitorWindow() {
   const existing = contexts.find((context) => context.windowId >= 0);
 
   if (existing) {
-    // `state: "normal"` also un-minimizes the window if it was minimized.
-    await chrome.windows.update(existing.windowId, { state: "normal", focused: true });
+    // `state: "normal"` also un-minimizes the window if it was minimized, and
+    // the size makes sure a window that was opened minimized isn't huge.
+    await chrome.windows.update(existing.windowId, {
+      state: "normal",
+      focused: true,
+      width: MONITOR_WIDTH,
+      height: MONITOR_HEIGHT,
+    });
   } else {
     createMonitorWindow();
   }
@@ -80,6 +91,11 @@ persistentToggle.addEventListener("change", async () => {
   reportSettingChange("persistent_reminders", persistentToggle.checked);
 });
 
+autoStartToggle.addEventListener("change", async () => {
+  await chrome.storage.local.set({ autoStartMonitoring: autoStartToggle.checked });
+  reportSettingChange("auto_start", autoStartToggle.checked);
+});
+
 // If a reminder fires while the popup is open, update the count live.
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "local" && changes.reminderCount) {
@@ -89,11 +105,12 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
 // Restore saved state when the popup opens.
 (async function init() {
-  const { cameraGranted, enabled, persistentReminders, reminderCount } =
+  const { cameraGranted, enabled, persistentReminders, autoStartMonitoring, reminderCount } =
     await chrome.storage.local.get([
       "cameraGranted",
       "enabled",
       "persistentReminders",
+      "autoStartMonitoring",
       "reminderCount",
     ]);
 
@@ -108,7 +125,8 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (enabled === false) {
     enabledToggle.checked = false;
   }
-  // Off unless the user has explicitly turned it on.
+  // These two are off unless the user has explicitly turned them on.
   persistentToggle.checked = persistentReminders === true;
+  autoStartToggle.checked = autoStartMonitoring === true;
   showTodayCount(reminderCount);
 })();
