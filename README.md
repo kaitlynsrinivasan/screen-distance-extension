@@ -167,8 +167,8 @@ site" instead, and Chrome will remember it.
   - Cut from the MVP: sensitivity setting. The thresholds are constants at the top of
     `monitor.js` (`TOO_CLOSE_RATIO`, `SUSTAINED_CHECKS_REQUIRED`) and can be exposed
     as a setting later if beta feedback asks for it.
-- [ ] Step 4b: keep monitoring running across Chrome restarts
+- [x] Step 4b: keep monitoring running across Chrome restarts
   - [x] Opt-in "Start when Chrome starts" setting (opens the monitor window minimized)
-  - [ ] One-time prompt after first calibration offering to turn it on
+  - [x] One-time prompt after first calibration offering to turn it on
 - [ ] Step 5: Chrome Web Store listing + launch
 - [ ] Step 6: A/B test on reminder style, analyze, ship winner
