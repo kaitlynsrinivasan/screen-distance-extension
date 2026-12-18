@@ -1,95 +1,207 @@
+/* popup.css — styles for both the toolbar popup (popup.html) and the
+   monitoring window (monitor.html). */
+
 :root {
-  --ink: #2d3748;
-  --paper: #f6f5f2;
-  --line: #e0ddd6;
-  --good: #4a7c59;
+  color-scheme: light dark;
+
+  --bg: #f5f5f7;
+  --card: #ffffff;
+  --text: #1d1d1f;
+  --text-2: #6e6e73;
+  --line: rgba(0, 0, 0, 0.08);
+  --accent: #0071e3;
+  --accent-hover: #0060c0;
+  --switch-off: #e5e5ea;
+  --dot-off: #c7c7cc;
+  --dot-on: #34c759;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1e;
+    --card: #2c2c2e;
+    --text: #f5f5f7;
+    --text-2: #a1a1a6;
+    --line: rgba(255, 255, 255, 0.1);
+    --accent-hover: #2b86ee;
+    --switch-off: #48484a;
+    --dot-off: #636366;
+    --dot-on: #30d158;
+  }
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  width: 280px;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.wrap { padding: 16px 18px 18px; }
+body.popup { width: 320px; }
 
-header {
+.wrap { padding: 16px; }
+
+/* ---- Title row: status dot + heading ---- */
+
+.title-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 2px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .dot {
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #b9b5ab;
-  display: inline-block;
+  background: var(--dot-off);
 }
-.dot.active { background: var(--good); }
-
-h1 {
-  font-size: 15px;
-  font-weight: 600;
-  margin: 0;
+.dot.active {
+  background: var(--dot-on);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot-on) 25%, transparent);
 }
 
 .lede {
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: #6b7280;
   margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--text-2);
 }
+
+/* ---- Buttons ---- */
 
 button.primary {
+  display: block;
   width: 100%;
-  padding: 9px 0;
-  border: none;
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 13px;
-  font-weight: 500;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
-  margin-bottom: 14px;
+  transition: background-color 0.15s;
 }
-button.primary:hover:not(:disabled) { opacity: 0.9; }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+button.primary:disabled { opacity: 0.4; cursor: not-allowed; }
+button.primary + button.primary { margin-top: 8px; }
 
-/* A disabled button should look disabled. Without this rule, our custom
-   colors make it look identical to an enabled one. */
-button.primary:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+/* ---- Grouped rows (the popup's settings) ---- */
+
+.group {
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 0 0 0.5px var(--line);
 }
 
 .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
+  gap: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
 }
+div.row { cursor: default; }
+.row + .row { border-top: 1px solid var(--line); }
 
-.summary {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  text-align: center;
+.row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
-
-#todayCount {
-  font-size: 22px;
+.row-title { font-size: 14px; }
+.row-sub {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+.row-value {
+  font-size: 17px;
   font-weight: 600;
-  display: block;
+  font-variant-numeric: tabular-nums;
 }
 
-.summaryLabel {
-  font-size: 11px;
-  color: #6b7280;
+/* ---- Switch: a checkbox restyled to look like Apple's toggle ---- */
+
+input.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: var(--switch-off);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+input.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+}
+input.switch:checked { background: var(--accent); }
+input.switch:checked::after { transform: translateX(16px); }
+
+/* Keyboard focus: a visible ring for anyone navigating with Tab. */
+input.switch:focus-visible,
+button.primary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+/* ---- Small print ---- */
+
+.footnote {
+  margin: 12px 4px 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+/* ---- The monitoring window: centered, one thing at a time ---- */
+
+body.monitor { text-align: center; }
+body.monitor .wrap { padding: 20px 20px 16px; }
+body.monitor .title-row { justify-content: center; }
+
+.status {
+  margin: 14px 0 2px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.caption {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.caption:empty { margin: 0; }
+#permissionHint { margin: 10px 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  button.primary,
+  input.switch,
+  input.switch::after { transition: none; }
 }

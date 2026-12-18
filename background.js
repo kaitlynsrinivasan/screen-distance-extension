@@ -14,7 +14,7 @@ const REMINDER_NOTIFICATION_ID = "too-close-reminder";
 const MONITOR_URL = chrome.runtime.getURL("monitor.html");
 // The size of the monitoring window. (popup.js uses the same numbers.)
 const MONITOR_WIDTH = 340;
-const MONITOR_HEIGHT = 280;
+const MONITOR_HEIGHT = 320;
 
 // Today's date as YYYY-MM-DD in the user's local time zone. ("en-CA" is just
 // a locale that happens to write dates in that order.)

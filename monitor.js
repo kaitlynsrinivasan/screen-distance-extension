@@ -288,6 +288,7 @@ function showCameraNeeded() {
   statusText.textContent = "Camera access needed to start monitoring.";
   grantBtn.style.display = "block";
   permissionHint.style.display = "block";
+  calibrateBtn.style.display = "none";
   chrome.storage.local.set({ cameraGranted: false });
 }
 
@@ -299,6 +300,7 @@ async function activate() {
   statusDot.classList.add("active");
   grantBtn.style.display = "none";
   permissionHint.style.display = "none";
+  calibrateBtn.style.display = "block";
   calibrateBtn.disabled = false;
   await chrome.storage.local.set({ cameraGranted: true });
 

@@ -2,42 +2,51 @@
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Screen Distance Reminder</title>
+  <title>Screen Distance</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
-<body>
-  <div class="wrap">
-    <header>
+<body class="popup">
+  <main class="wrap">
+    <header class="title-row">
       <span class="dot" id="statusDot"></span>
       <h1>Screen Distance</h1>
     </header>
+    <p class="lede">Reminds you to sit back when you're too close to the screen.</p>
 
-    <p class="lede">Watches your distance from the screen using your webcam. Nothing is ever recorded or sent anywhere.</p>
+    <button id="grantBtn" class="primary">Open monitoring window</button>
 
-    <button id="grantBtn" class="primary">Grant camera access</button>
+    <section class="group">
+      <label class="row">
+        <span class="row-text">
+          <span class="row-title">Reminders on</span>
+        </span>
+        <input type="checkbox" class="switch" id="enabledToggle" role="switch" checked />
+      </label>
+      <label class="row">
+        <span class="row-text">
+          <span class="row-title">Persistent reminders</span>
+          <span class="row-sub">Keeps the reminder up until you move back. May need a system notification setting; see the README.</span>
+        </span>
+        <input type="checkbox" class="switch" id="persistentToggle" role="switch" />
+      </label>
+      <label class="row">
+        <span class="row-text">
+          <span class="row-title">Start when Chrome starts</span>
+          <span class="row-sub">Opens the monitoring window and turns on your camera at launch.</span>
+        </span>
+        <input type="checkbox" class="switch" id="autoStartToggle" role="switch" />
+      </label>
+    </section>
 
-    <div class="row">
-      <label for="enabledToggle">Reminders on</label>
-      <input type="checkbox" id="enabledToggle" checked />
-    </div>
+    <section class="group">
+      <div class="row">
+        <span class="row-title">Reminders today</span>
+        <span class="row-value" id="todayCount">0</span>
+      </div>
+    </section>
 
-    <div class="row">
-      <label for="persistentToggle">Persistent reminders</label>
-      <input type="checkbox" id="persistentToggle" />
-    </div>
-    <p class="lede">Keeps the reminder on screen until you move back. May need extra setup in your system's notification settings. See the project README.</p>
-
-    <div class="row">
-      <label for="autoStartToggle">Start when Chrome starts</label>
-      <input type="checkbox" id="autoStartToggle" />
-    </div>
-    <p class="lede">Opens the monitoring window (minimized) and turns on your camera each time Chrome starts.</p>
-
-    <div class="summary">
-      <span id="todayCount">0</span>
-      <span class="summaryLabel">reminders today</span>
-    </div>
-  </div>
+    <p class="footnote">Camera images stay on this device. They're never recorded or sent anywhere.</p>
+  </main>
   <script src="popup.js"></script>
 </body>
 </html>

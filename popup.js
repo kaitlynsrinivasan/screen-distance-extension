@@ -16,7 +16,7 @@ const MONITOR_URL = chrome.runtime.getURL("monitor.html");
 // The size of the monitoring window (background.js opens it minimized at
 // startup, without a size, so we apply this when bringing it back).
 const MONITOR_WIDTH = 340;
-const MONITOR_HEIGHT = 280;
+const MONITOR_HEIGHT = 320;
 
 // Today's date as YYYY-MM-DD in the user's local time zone. (background.js
 // has the same helper; it saves the date alongside each day's reminder count.)
